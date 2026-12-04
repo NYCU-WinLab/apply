@@ -5,8 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: write
-  id-token: write
 # One deploy at a time: a push waits for the build before it.
 concurrency: carrel-apply
 jobs:
@@ -27,6 +25,11 @@ jobs:
   deploy:
     needs: check
     runs-on: ubuntu-latest
+    # Only this job pushes the image and signs in to Carrel.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
