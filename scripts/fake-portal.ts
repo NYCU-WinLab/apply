@@ -1,6 +1,9 @@
 // A stand-in for portal's /api/actions/:name, for checking the pages by hand.
 // Canned answers by token prefix: ok… success, bad… link_invalid,
-// field… invalid_input:line_url, down… 503. Each call's action name is
+// field… invalid_input:line_url, down… 503. For /confirm, ok… is an
+// unconfirmed application; okdone… is already confirmed (studentId null,
+// doctoral); okalready… confirms with already:true; okapplied… answers
+// already_applied. Each call's action name is
 // appended to .fake-portal.log. Run: bun scripts/fake-portal.ts
 import { appendFileSync } from "node:fs"
 
@@ -36,6 +39,29 @@ Bun.serve({
         })
       case "submit_lab_application":
         return answer(String(body.inviteToken ?? ""), { ok: true })
+      case "get_lab_application_for_confirm": {
+        const token = String(body.token ?? "")
+        return answer(token, {
+          chineseName: "王小明",
+          firstName: "Xiao-Ming",
+          lastName: "Wang",
+          studentId: token.startsWith("okdone") ? null : "112550001",
+          department: "資訊工程學系",
+          requestedStatus: token.startsWith("okdone") ? "doctoral" : "master",
+          username: "xmwang",
+          phoneLast3: "678",
+          confirmed: token.startsWith("okdone"),
+        })
+      }
+      case "confirm_lab_application": {
+        const token = String(body.token ?? "")
+        if (token.startsWith("okapplied"))
+          return Response.json({ ok: false, code: "already_applied" })
+        return answer(token, {
+          ok: true,
+          already: token.startsWith("okalready"),
+        })
+      }
       default:
         return Response.json({ error: "not_implemented" }, { status: 404 })
     }
