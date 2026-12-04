@@ -2,6 +2,7 @@ name: ci
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
@@ -21,6 +22,8 @@ jobs:
       - run: bun test
       - run: bun run build
 
+  # Builds the image once and smoke-tests it. With the `carrel-preview` label the
+  # same image is then pushed to ghcr as pr-<sha>, for a Carrel preview deploy.
   image:
     if: github.event.pull_request.head.repo.full_name == github.repository
     needs: check
@@ -30,24 +33,23 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
-      - id: build
-        uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v6
         with:
           platforms: linux/amd64
           load: true
           tags: apply-test
       - run: bash deploy/smoke.sh apply-test
-      # The image Task 9 first deploys, before anything reaches main.
-      - id: push
-        uses: docker/build-push-action@v6
+      - if: contains(github.event.pull_request.labels.*.name, 'carrel-preview')
+        uses: docker/login-action@v3
         with:
-          platforms: linux/amd64
-          push: true
-          tags: ghcr.io/nycu-winlab/apply:pr-${{ github.event.pull_request.head.sha }}
-      - run: echo "digest ${{ steps.push.outputs.digest }}"
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: contains(github.event.pull_request.labels.*.name, 'carrel-preview')
+        env:
+          REF: ghcr.io/nycu-winlab/apply:pr-${{ github.event.pull_request.head.sha }}
+        run: |
+          docker tag apply-test "$REF"
+          docker push "$REF"
+          docker inspect --format 'pushed {{index .RepoDigests 0}}' "$REF"
