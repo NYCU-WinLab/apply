@@ -1,6 +1,6 @@
 "use server"
 
-import { refusalMessage, UNAVAILABLE } from "@/lib/messages"
+import { refusalFeedback, refusalMessage, UNAVAILABLE } from "@/lib/messages"
 import { portal } from "@/lib/portal"
 import { readProfile, toPortalProfile, type ProfileValues } from "@/lib/profile"
 
@@ -41,8 +41,5 @@ export async function submitApplication(
   if (result.ok) return { status: "sent", email }
   if ("unavailable" in result) return fail(UNAVAILABLE)
   const { code, field } = result.refusal
-  return fail(
-    code === "invalid_input" && field ? null : refusalMessage(code),
-    field
-  )
+  return fail(refusalFeedback(code, field, values, ["email"]), field)
 }

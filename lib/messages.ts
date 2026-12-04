@@ -1,4 +1,5 @@
 import type { RefusalCode } from "@/lib/portal"
+import type { ProfileValues } from "@/lib/profile"
 
 const MESSAGES: Record<RefusalCode, string> = {
   invalid_input: "輸入格式不對",
@@ -40,3 +41,46 @@ export const FIELD_NAMES: Readonly<Record<string, string>> = {
 }
 
 export const UNAVAILABLE = "暫時無法處理，請稍後再試"
+
+const PROFILE_FIELDS = [
+  "requested_status",
+  "username",
+  "chinese_name",
+  "first_name",
+  "last_name",
+  "student_id",
+  "birthday",
+  "phone",
+  "nycu_email",
+  "department",
+]
+
+/** Whether the profile form shows `field` for these values (one LINE tab at a time). */
+export function isRenderedField(
+  field: string,
+  values: Pick<ProfileValues, "lineKind">,
+  extra: readonly string[] = []
+): boolean {
+  if (field === "line_url") return values.lineKind === "url"
+  if (field === "line_id") return values.lineKind === "id"
+  return PROFILE_FIELDS.includes(field) || extra.includes(field)
+}
+
+/**
+ * The banner for a refusal: none when a rendered field carries the error inline,
+ * otherwise the refusal's own message, so something always shows.
+ */
+export function refusalFeedback(
+  code: RefusalCode,
+  field: string | undefined,
+  values: Pick<ProfileValues, "lineKind">,
+  extra: readonly string[] = []
+): string | null {
+  if (
+    code === "invalid_input" &&
+    field &&
+    isRenderedField(field, values, extra)
+  )
+    return null
+  return refusalMessage(code)
+}

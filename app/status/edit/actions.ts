@@ -1,7 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
-import { refusalMessage, UNAVAILABLE } from "@/lib/messages"
+import { refusalFeedback, UNAVAILABLE } from "@/lib/messages"
 import { portal } from "@/lib/portal"
 import { readProfile, toPortalProfile, type ProfileValues } from "@/lib/profile"
 import { readStatusToken } from "@/lib/status-cookie"
@@ -32,8 +32,5 @@ export async function resubmitApplication(
   if (result.ok) redirect("/status")
   if ("unavailable" in result) return fail(UNAVAILABLE)
   const { code, field } = result.refusal
-  return fail(
-    code === "invalid_input" && field ? null : refusalMessage(code),
-    field
-  )
+  return fail(refusalFeedback(code, field, values), field)
 }
