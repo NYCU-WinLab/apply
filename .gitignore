@@ -27,3 +27,4 @@ next-env.d.ts
 .claude/worktrees/
 .claude/settings.local.json
 .superpowers/
+.fake-portal.log
