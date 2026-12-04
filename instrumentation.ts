@@ -22,10 +22,7 @@ export async function register() {
         const at = pair.indexOf("=")
         return at < 0
           ? ["", ""]
-          : [
-              pair.slice(0, at).trim(),
-              decodeURIComponent(pair.slice(at + 1).trim()),
-            ]
+          : [pair.slice(0, at).trim(), pair.slice(at + 1).trim()]
       })
       .filter(([key, value]) => key && value)
   )
