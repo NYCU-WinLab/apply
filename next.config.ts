@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
         ],
       },
       // Pages that carry or act on a ?token= are never stored.
-      ...["/invite", "/confirm", "/status", "/status/:path*"].map((source) => ({
+      ...["/invite", "/confirm", "/status/:path*"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "no-store" }],
       })),
