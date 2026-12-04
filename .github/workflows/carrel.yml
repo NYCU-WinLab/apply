@@ -24,6 +24,8 @@ jobs:
       - run: bun run build
   deploy:
     needs: check
+    # A manual run on another branch must not deploy it.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Only this job pushes the image and signs in to Carrel.
     permissions:

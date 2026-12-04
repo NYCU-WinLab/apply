@@ -17,7 +17,16 @@ export async function register() {
   const headers = Object.fromEntries(
     (process.env.OTEL_EXPORTER_OTLP_HEADERS ?? "")
       .split(",")
-      .map((pair) => pair.split("=").map((part) => part.trim()))
+      .map((pair) => {
+        // Only the first "=" separates; a value may contain more (base64).
+        const at = pair.indexOf("=")
+        return at < 0
+          ? ["", ""]
+          : [
+              pair.slice(0, at).trim(),
+              decodeURIComponent(pair.slice(at + 1).trim()),
+            ]
+      })
       .filter(([key, value]) => key && value)
   )
 
