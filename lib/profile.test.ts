@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { readProfile, toPortalProfile, type ProfileValues } from "@/lib/profile"
+import {
+  PHONE_PATTERN,
+  readProfile,
+  toPortalProfile,
+  type ProfileValues,
+} from "@/lib/profile"
 
 const FULL: ProfileValues = {
   requestedStatus: "master",
@@ -73,5 +78,17 @@ describe("toPortalProfile", () => {
     })
     expect(profile.username).toBe(" alice ")
     expect(profile.phone).toBe("0912 345 678")
+  })
+})
+
+describe("PHONE_PATTERN", () => {
+  const re = new RegExp(`^(?:${PHONE_PATTERN})$`, "v")
+  test("accepts plain, spaced and dashed numbers", () => {
+    for (const p of ["0912345678", "0912-345-678", "0912 345 678"])
+      expect(re.test(p)).toBe(true)
+  })
+  test("rejects other starts and letters", () => {
+    for (const p of ["0812345678", "09123abc78", "091"])
+      expect(re.test(p)).toBe(false)
   })
 })

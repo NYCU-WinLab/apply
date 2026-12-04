@@ -27,7 +27,8 @@ export const LIMITS = {
 } as const
 // Browsers compile `pattern` with the v flag, so the hyphen is escaped; the attribute anchors it.
 export const USERNAME_PATTERN_CLIENT = "[a-z][a-z0-9._\\-]{2,31}"
-export const PHONE_PATTERN = "09[0-9]{8}"
+// Digits with spaces or dashes allowed; portal strips them and validates.
+export const PHONE_PATTERN = "09[0-9 \\-]{8,14}"
 export const BIRTHDAY_RANGE = ["1900-01-01", "2100-01-01"] as const
 
 function text(form: FormData, key: string): string {

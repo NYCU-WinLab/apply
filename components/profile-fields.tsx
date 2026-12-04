@@ -197,7 +197,7 @@ export function ProfileFields({
           defaultValue={values.phone}
           required
           pattern={PHONE_PATTERN}
-          inputMode="numeric"
+          inputMode="tel"
           autoComplete="tel"
           placeholder="0912345678"
         />
