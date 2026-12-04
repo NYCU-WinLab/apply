@@ -80,6 +80,10 @@ describe("portal client", () => {
     ["429", () => json({ error: "rate limited" }, 429)],
     ["500", () => json({ error: "boom" }, 500)],
     [
+      "a 200 with an HTML body",
+      () => new Response("<html>bad gateway</html>", { status: 200 }),
+    ],
+    [
       "a thrown fetch",
       () => {
         throw new TypeError("network down")

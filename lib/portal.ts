@@ -158,12 +158,21 @@ export function createPortal(opts: {
       return unavailable({ kind: timedOut ? "timeout" : "network" }, error)
     }
     let body: unknown
+    let parsed = true
     try {
       body = await response.json()
     } catch {
-      body = undefined
+      parsed = false
     }
-    if (response.ok) return { ok: true, value: body as T }
+    if (response.ok) {
+      // A 2xx that is not JSON (a proxy's page) is not an answer from portal.
+      if (!parsed)
+        return unavailable(
+          { status: response.status },
+          new Error(`portal answered ${response.status} without JSON`)
+        )
+      return { ok: true, value: body as T }
+    }
     if (response.status === 400 || response.status === 429) {
       const refusal = parseRefusal(body)
       if (refusal) return { ok: false, refusal }
