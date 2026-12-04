@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import type { ReadableSpan, SpanProcessor } from "@opentelemetry/sdk-trace-base"
 
-import { requestErrorAttributes } from "@/lib/otel"
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from "@opentelemetry/sdk-logs"
+
+import { errorLogRecord, requestErrorAttributes } from "@/lib/otel"
 import { ScrubQueryProcessor, stripQuery } from "@/lib/scrub"
 
 describe("stripQuery", () => {
@@ -107,4 +113,40 @@ test("onRequestError attributes carry the path without a query", () => {
     { routeType: "render", routePath: "/status" }
   )
   expect(attrs["url.path"]).toBe("/status")
+})
+
+test("a span's status message and link attributes are redacted", () => {
+  const seen = run({
+    name: "n",
+    attributes: {},
+    events: [],
+    status: { code: 2, message: "boom /invite?token=abc" },
+    links: [
+      {
+        context: { traceId: "t", spanId: "s", traceFlags: 1 },
+        attributes: { u: "/status?token=abc" },
+      },
+    ],
+  })
+  expect(JSON.stringify(seen.status)).not.toContain("abc")
+  expect(JSON.stringify(seen.links)).not.toContain("abc")
+  expect(seen.status.code).toBe(2)
+})
+
+test("an error log never reaches the exporter with a token", () => {
+  const exporter = new InMemoryLogRecordExporter()
+  // A local provider: the global one is set once per process by other tests.
+  const provider = new LoggerProvider({
+    processors: [new SimpleLogRecordProcessor({ exporter })],
+  })
+  provider.getLogger("test").emit(
+    errorLogRecord(new Error("failed /invite?token=abc"), {
+      "url.path": "/status?token=abc",
+    })
+  )
+  const records = exporter.getFinishedLogRecords()
+  expect(records).toHaveLength(1)
+  expect(
+    JSON.stringify([records[0].body, records[0].attributes])
+  ).not.toContain("abc")
 })

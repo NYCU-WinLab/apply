@@ -28,10 +28,24 @@ const DROPPED_KEYS = ["url.query"]
 // Any other string that still carries a token (an error message, an event).
 const TOKEN = /([?&;]|\b)token=[^&\s#"']*/gi
 
-function redact(value: unknown): unknown {
+export function redact(value: unknown): unknown {
   return typeof value === "string"
     ? value.replace(TOKEN, "$1token=REDACTED")
     : value
+}
+
+/** Redacts every string inside plain objects and arrays (status, links). */
+function redactDeep(value: unknown): unknown {
+  if (typeof value === "string") return redact(value)
+  if (Array.isArray(value)) return value.map(redactDeep)
+  if (value && typeof value === "object") {
+    const proto = Object.getPrototypeOf(value)
+    if (proto === Object.prototype || proto === null)
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [k, redactDeep(v)])
+      )
+  }
+  return value
 }
 
 function scrubAttributes(attributes: ReadableSpan["attributes"]) {
@@ -71,6 +85,7 @@ export class ScrubQueryProcessor implements SpanProcessor {
       get(target, prop) {
         if (prop in scrubbed) return scrubbed[prop as keyof typeof scrubbed]
         const value = Reflect.get(target, prop, target)
+        if (prop === "status" || prop === "links") return redactDeep(value)
         return typeof value === "function" ? value.bind(target) : value
       },
     })
