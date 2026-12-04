@@ -10,6 +10,7 @@
         "@opentelemetry/api-logs": "^0.223.0",
         "@opentelemetry/exporter-logs-otlp-http": "^0.223.0",
         "@opentelemetry/sdk-logs": "^0.223.0",
+        "@opentelemetry/sdk-trace-base": "^2.12.1",
         "@vercel/otel": "^2.3.0",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
