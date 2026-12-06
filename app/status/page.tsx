@@ -1,11 +1,13 @@
 import Link from "next/link"
 import { openStatus } from "./actions"
 import { ForgetToken } from "./forget-token"
+import { StatusSteps } from "./steps"
 import { WithdrawButton } from "./withdraw"
 import { Button } from "@/components/ui/button"
 import { refusalMessage, UNAVAILABLE } from "@/lib/messages"
 import { portal, type StatusView } from "@/lib/portal"
 import { readStatusToken } from "@/lib/status-cookie"
+import { stepsDone } from "@/lib/status-steps"
 import { taipeiDateTime } from "@/lib/taipei"
 
 const EXPIRED = "連結已過期，請重新取得狀態連結。"
@@ -37,7 +39,12 @@ function passwordResetUrl(): string {
 function View({ v }: { v: StatusView }) {
   switch (v.status) {
     case "unverified":
-      return <p className="text-body">還沒確認 email，請按驗證信裡的連結。</p>
+      return (
+        <>
+          <h1 className="text-title">等待確認 Email</h1>
+          <p className="text-body">請按驗證信裡的連結。</p>
+        </>
+      )
     case "pending":
       return (
         <>
@@ -130,8 +137,10 @@ export default async function StatusPage({
       </Page>
     )
   }
+  const done = stepsDone(v.status)
   return (
     <Page>
+      {done !== null && <StatusSteps done={done} />}
       <View v={v} />
     </Page>
   )
