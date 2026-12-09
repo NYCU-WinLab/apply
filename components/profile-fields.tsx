@@ -17,8 +17,37 @@ import {
   LIMITS,
   PHONE_PATTERN,
   USERNAME_PATTERN_CLIENT,
+  usernameProblem,
   type ProfileValues,
 } from "@/lib/profile"
+
+// Clearing first lets a corrected value submit; an empty field keeps the
+// browser's own "fill out this field".
+function explainUsername(input: HTMLInputElement) {
+  input.setCustomValidity("")
+  if (input.validity.patternMismatch || input.validity.tooShort)
+    input.setCustomValidity(usernameProblem(input.value) ?? "")
+}
+
+// Lowercases A to Z only, so the length and the caret stay put.
+function lowercase(input: HTMLInputElement) {
+  const lower = input.value.replace(/[A-Z]+/g, (s) => s.toLowerCase())
+  if (lower === input.value) return
+  const { selectionStart, selectionEnd } = input
+  input.value = lower
+  input.setSelectionRange(selectionStart, selectionEnd)
+}
+
+// An IME's text is left alone until it is committed (compositionend).
+function onUsernameInput(e: React.FormEvent<HTMLInputElement>) {
+  if (!(e.nativeEvent as InputEvent).isComposing) lowercase(e.currentTarget)
+  explainUsername(e.currentTarget)
+}
+
+function onUsernameCompositionEnd(e: React.CompositionEvent<HTMLInputElement>) {
+  lowercase(e.currentTarget)
+  explainUsername(e.currentTarget)
+}
 
 const STATUSES = [
   { value: "master", label: "碩士" },
@@ -116,6 +145,9 @@ export function ProfileFields({
           pattern={USERNAME_PATTERN_CLIENT}
           minLength={3}
           maxLength={32}
+          onInvalid={(e) => explainUsername(e.currentTarget)}
+          onInput={onUsernameInput}
+          onCompositionEnd={onUsernameCompositionEnd}
           autoCapitalize="none"
           autoComplete="username"
           spellCheck={false}

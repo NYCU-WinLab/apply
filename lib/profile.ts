@@ -31,6 +31,19 @@ export const USERNAME_PATTERN_CLIENT = "[a-z][a-z0-9._\\-]{2,31}"
 export const PHONE_PATTERN = "09[0-9 \\-]{8,14}"
 export const BIRTHDAY_RANGE = ["1900-01-01", "2100-01-01"] as const
 
+/**
+ * The first rule of USERNAME_PATTERN_CLIENT that `value` breaks, as the message the
+ * browser shows instead of its generic one; null when the pattern matches.
+ */
+export function usernameProblem(value: string): string | null {
+  if (!/^[a-z]/i.test(value)) return "要以英文字母開頭"
+  if (/[A-Z]/.test(value)) return "要用小寫英文"
+  if (/[^a-z0-9._-]/.test(value)) return "只能用英文、數字和 . _ -"
+  if (value.length < 3) return "至少 3 個字"
+  if (value.length > 32) return "最多 32 個字"
+  return null
+}
+
 function text(form: FormData, key: string): string {
   const v = form.get(key)
   return typeof v === "string" ? v : ""
