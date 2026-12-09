@@ -3,6 +3,8 @@ import {
   PHONE_PATTERN,
   readProfile,
   toPortalProfile,
+  USERNAME_PATTERN_CLIENT,
+  usernameProblem,
   type ProfileValues,
 } from "@/lib/profile"
 
@@ -90,5 +92,34 @@ describe("PHONE_PATTERN", () => {
   test("rejects other starts and letters", () => {
     for (const p of ["0812345678", "09123abc78", "091"])
       expect(re.test(p)).toBe(false)
+  })
+})
+
+describe("usernameProblem", () => {
+  test("names the first broken rule", () => {
+    expect(usernameProblem("1alice")).toBe("要以英文字母開頭")
+    expect(usernameProblem(".alice")).toBe("要以英文字母開頭")
+    expect(usernameProblem("Alice")).toBe("要用小寫英文")
+    expect(usernameProblem("ali ce")).toBe("只能用英文、數字和 . _ -")
+    expect(usernameProblem("alice王")).toBe("只能用英文、數字和 . _ -")
+    expect(usernameProblem("al")).toBe("至少 3 個字")
+    expect(usernameProblem("a".repeat(33))).toBe("最多 32 個字")
+  })
+  test("agrees with the pattern the browser checks", () => {
+    const re = new RegExp(`^(?:${USERNAME_PATTERN_CLIENT})$`, "v")
+    for (const v of [
+      "alice",
+      "abc",
+      "a.b_c-d9",
+      "a".repeat(32),
+      "a".repeat(33),
+      "ab",
+      "Alice",
+      "9abc",
+      "-abc",
+      "a b c",
+      "abc!",
+    ])
+      expect(usernameProblem(v) === null).toBe(re.test(v))
   })
 })
