@@ -3,6 +3,9 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Only the image build sets it: ci typechecks the same files beside it,
+  // and no image is promoted unless that passed.
+  typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === "1" },
   // Every response: no Referer, so a query-string token never leaves the site.
   // No page is meant to be framed.
   async headers() {

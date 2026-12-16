@@ -2,54 +2,57 @@ name: ci
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
 jobs:
+  # A merged pull request already passed these files (its tree is the squash
+  # merge's), so the push to main skips the jobs below and release ships that
+  # image. A direct push, or a main that moved, runs them.
+  built:
+    if: github.event_name == 'push'
+    uses: zyx1121/.github/.github/workflows/built.yml@main
+    permissions:
+      contents: read
+      packages: read
+    with:
+      images: '["ghcr.io/nycu-winlab/apply"]'
+
+  # No next build here: the image job builds.
   check:
+    needs: built
+    if: ${{ !cancelled() && needs.built.outputs.hit != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bun run typecheck
-      - run: bun run lint
-      - run: bun run format:check
-      - run: bun run tokens:check
-      - run: bun test
-      - run: bun run build
+      - run: bun run --parallel --no-exit-on-error typecheck lint format:check tokens:check test
 
-  # Builds the image once and smoke-tests it. With the `carrel-preview` label the
-  # same image is then pushed to ghcr as pr-<sha>, for a Carrel preview deploy.
+  # Builds the image once, runs deploy/smoke.sh against it and pushes it as
+  # candidate-<tree>. promote makes it tree-<tree> once every job passed, and
+  # release ships only a tree- image.
   image:
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    needs: check
-    runs-on: ubuntu-latest
+    needs: built
+    if: ${{ !cancelled() && needs.built.outputs.hit != 'true' }}
+    uses: zyx1121/.github/.github/workflows/image.yml@main
     permissions:
       contents: read
       packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          platforms: linux/amd64
-          load: true
-          tags: apply-test
-      - run: bash deploy/smoke.sh apply-test
-      - if: contains(github.event.pull_request.labels.*.name, 'carrel-preview')
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - if: contains(github.event.pull_request.labels.*.name, 'carrel-preview')
-        env:
-          REF: ghcr.io/nycu-winlab/apply:pr-${{ github.event.pull_request.head.sha }}
-        run: |
-          docker tag apply-test "$REF"
-          docker push "$REF"
-          docker inspect --format 'pushed {{index .RepoDigests 0}}' "$REF"
+    with:
+      images: '[{"name": "ghcr.io/nycu-winlab/apply"}]'
+      smoke: bash deploy/smoke.sh ghcr.io/nycu-winlab/apply:ci
+
+  promote:
+    # A skipped job skips every job after it, so name each result.
+    needs: [check, image]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.image.result == 'success' }}
+    uses: zyx1121/.github/.github/workflows/promote.yml@main
+    permissions:
+      contents: read
+      packages: write
+    with:
+      images: '["ghcr.io/nycu-winlab/apply"]'

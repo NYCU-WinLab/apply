@@ -5,7 +5,8 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN bun run build
+# ci's check job runs the typecheck beside this build.
+RUN SKIP_TYPECHECK=1 bun run build
 
 FROM node:26-slim
 WORKDIR /app
