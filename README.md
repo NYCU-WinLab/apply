@@ -27,7 +27,7 @@ bun run typecheck && bun run lint && bun run format:check && bun run tokens:chec
 
 ## Deploy
 
-The site ships as a container image (Next.js standalone output, port 8080) run as a Carrel service. See the deploy notes in the portal repository's design docs.
+The site ships as a container image (Next.js standalone output, port 8080) run as the Carrel service `apply`. The pull request builds and smoke-tests the image. The merge retags that image and deploys it (`.github/workflows/release.yml`). It does not build again.
 
 ## License
 
