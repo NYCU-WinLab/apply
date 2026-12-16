@@ -37,7 +37,8 @@ jobs:
   # release ships only a tree- image.
   image:
     needs: built
-    if: ${{ !cancelled() && needs.built.outputs.hit != 'true' }}
+    # A fork pull request's token cannot write packages, so the push would fail.
+    if: ${{ !cancelled() && needs.built.outputs.hit != 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: zyx1121/.github/.github/workflows/image.yml@main
     permissions:
       contents: read
