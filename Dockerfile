@@ -8,7 +8,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # ci's check job runs the typecheck beside this build.
 RUN SKIP_TYPECHECK=1 bun run build
 
-FROM node:26-slim
+FROM node:26.15.1-slim
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
